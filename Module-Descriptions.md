@@ -48,4 +48,4 @@ The PID controller module is a robust C implementation of a digital PID controll
 
 The reflow oven controller module is the heart of the program. Since the reflow soldering process consists of multiple stages, the reflow oven controller contains a state machine. The state diagram is shown below: 
 
-![reflow state diagram](https://github.com/timbitss/reflow-oven-controller/blob/main/imgs/reflow_state_diagram.png "reflow state diagram")
+![reflow state diagram](https://github.com/timbitss/reflow-oven-controller/blob/main/images/reflow_state_diagram.png "reflow state diagram")
