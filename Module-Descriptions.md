@@ -42,7 +42,7 @@ Users have the option to read the hot-junction (thermocouple) temperature and/or
 
 ### PID Controller ([pid.c](Core/Src/pid.c))
 
-The PID controller module is a robust C implementation of a digital PID controller adapted from (Philip Salmony)[https://github.com/pms67/PID]. The module is relatively straightforward and does not require much explanation. Computations are performed using floating-point values to utilize the STM32's FPU peripheral. Anti-windup measures and controller output saturation is included in the PID algorithm. 
+The PID controller module is a robust C implementation of a digital PID controller adapted from [Philip Salmony](https://github.com/pms67/PID). The module is relatively straightforward and does not require much explanation. Computations are performed using floating-point values to utilize the STM32's FPU peripheral. Anti-windup measures and controller output saturation is included in the PID algorithm. 
 
 ### Reflow Oven Controller ([reflow.c](Core/Src/reflow.c))
 
