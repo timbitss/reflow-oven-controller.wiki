@@ -1,6 +1,4 @@
-Welcome to the reflow-oven-controller wiki!
-
-## Module Descriptions
+# Module Descriptions
 The project is arranged into two main directories: [core/Inc](Core/Inc/) for header files and [core/Src](Core/Src/) for source files. The program is divided into modules for code reuse and ease of complexity. The following dependency diagram illustrates the interaction between the main modules, excluding the logging module: 
 
 <p align="center">
