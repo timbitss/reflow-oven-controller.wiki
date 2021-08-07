@@ -4,7 +4,7 @@ The project is arranged into two main directories: [core/Inc](Core/Inc/) for hea
   <img src="https://github.com/timbitss/reflow-oven-controller/blob/main/images/reflow_dependencies.png" alt="Module dependencies"/>
 </p>
 
-The main modules of the system are described in the following sections.
+The main modules of the system are described in the following sections. The objective of these descriptions is to help the reader understand the source code without diving too deep into implementation. 
 
 ### UART ([uart.c](Core/Src/uart.c))
 
@@ -46,14 +46,15 @@ The PID controller module is a robust C implementation of a digital PID controll
 
 ### Reflow Oven Controller ([reflow.c](Core/Src/reflow.c))
 
-The reflow oven controller module is the heart of the program. Since the reflow soldering process consists of multiple stages, the reflow oven controller contains a state machine. The state diagram is shown below: 
+## State Machine
+The reflow oven controller module is the heart of the program. Since the reflow soldering process consists of multiple stages, the reflow oven controller utilizes a state machine. The state diagram is shown below: 
 
 ![reflow state diagram](https://github.com/timbitss/reflow-oven-controller/blob/main/images/reflow_state_diagram.png "reflow state diagram")
 
-The state machine is implemented in C using a state-transition table as shown below:
+Notice that each state corresponds to a reflow phase, excluding the reset state. The state machine is implemented in C using a state-transition table as shown below:
 
-``` C
-/* State machine table */
+```c
+/* State-transition table */
 static const ReflowAction Reflow_state_table[NUM_REFLOW_STATES][NUM_REFLOW_SIGS] = {
     /*              INIT_SIG,    ENTRY_SIG,    START_REFLOW_SIG,    REACH_TIME_SIG,    REACH_TEMP_SIG,    STOP_REFLOW_SIG */
     /* RESET  	*/ {Reflow_reset_INIT, Reflow_reset_ENTRY, Reflow_reset_START, Reflow_ignore, Reflow_ignore, Reflow_ignore},
@@ -63,8 +64,34 @@ static const ReflowAction Reflow_state_table[NUM_REFLOW_STATES][NUM_REFLOW_SIGS]
     /* PEAK 	*/ {Reflow_ignore, Reflow_peak_ENTRY, Reflow_ignore, Reflow_peak_REACHTIME, Reflow_ignore, Reflow_STOP},
     /* COOLDOWN */ {Reflow_ignore, Reflow_cooldown_ENTRY, Reflow_ignore, Reflow_ignore, Reflow_cooldown_REACHTEMP, Reflow_STOP}};
 ```
+Entries in the state-transition table correspond to callback function pointers that represent event actions. When an event occurs in a particular state, the appropriate callback function is invoked to process the event. Some events are ignored, as indicated by the `Reflow_ignore` function name. For further details on state machine implementation, check out Dr. Miro Samek's [lecture series on state machines](https://youtube.com/playlist?list=PLPW8O6W-1chxym7TgIPV9k5E8YJtSBToI).
+
+## Reflow Phase Data Structure
+
+The Reflow_Phase structure, as shown below, was created to control the setpoint (SP) oven temperature. The objective of the pre-heat, ramp-up, and cooldown phases is to attain a specific temperature as **quickly** as possible. Therefore, they are defined as a REACHTEMP phase type with a corresponding 'reach temperature'. The objective of the soak and peak/dwell phases is to reach a certain temperature as **slowly** as possible. Therefore, they are defined as a REACHTIME phase type with a corresponding 'reach time' and 'reach temperature'.  
+
+```c
+/* Reflow profile phase characteristic. */
+typedef struct
+{
+    enum
+    {
+        REACHTEMP,      // Attain a specific temperature with maximum gradient.
+        REACHTIME,      // Run profile element for specified time.
+    } const phase_type; // REACHTEMP or REACHTIME
+
+    uint32_t reach_temp;
+    uint32_t reach_time;
+} Reflow_Phase;
+```
+
+## PID
+The function `reflow_pid_iteration()` is executed every sampling period when the reflow process is active. The function accomplishes these tasks in order:
+
+1. Read the oven temperature.
+2. Check the current phase of the reflow process. 
+3. 
 
 
 
- For further details on state machine implementation, check out Dr. Miro Samek's [lecture series on state machines](https://youtube.com/playlist?list=PLPW8O6W-1chxym7TgIPV9k5E8YJtSBToI).
 
