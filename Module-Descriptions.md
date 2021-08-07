@@ -1,4 +1,4 @@
-The project is arranged into two main directories: [core/Inc](Core/Inc/) for header files and [core/Src](Core/Src/) for source files. The program is divided into modules for code reuse and ease of complexity. The following dependency diagram illustrates the interaction between the main modules, excluding the logging module: 
+The project is arranged into two main directories: [core/Inc](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Inc/) for header files and [core/Src](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/) for source files. The program is divided into modules for code reuse and ease of complexity. The following dependency diagram illustrates the interaction between the main modules, excluding the logging module: 
 
 <p align="center">
   <img src="https://github.com/timbitss/reflow-oven-controller/blob/main/images/reflow_dependencies.png" alt="Module dependencies"/>
