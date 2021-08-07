@@ -6,7 +6,7 @@ The project is arranged into two main directories: [core/Inc](Core/Inc/) for hea
 
 The main modules of the system are described in the following sections. The objective of these descriptions is to help the reader understand the source code without diving too deep into implementation. 
 
-### UART ([uart.c](Core/Src/uart.c))
+## UART ([uart.c](Core/Src/uart.c))
 
 The UART module configures the UART peripheral for character transmission and reception using interrupts. Specifically, interrupts are enabled for `RXNE` (receive buffer not empty) and `TXE` (transmit buffer empty) flags. 
 
@@ -14,11 +14,11 @@ When the `RXNE` flag is set, the UART ISR copies the received character into a m
 
 When the `TXE` flag is set, the UART ISR copies a character from the **software** transmit buffer, if non-empty, into the **hardware** transmit buffer. A character may be placed into the **software** transmit buffer by calling `uart_putc()`.
 
-### Console ([console.c](Core/Src/console.c))
+## Console ([console.c](Core/Src/console.c))
 
 The console module processes received characters from the UART peripheral following the active object framework. Upon character reception, the console will copy a character from the message queue into a command line buffer. When the user presses the Enter key, the console sends a "command received" event signal along with the command line buffer to the command handler for further processing. The console module also handles character deletion, toggling logging on/off, and character echoing. 
 
-### Command Handler ([cmd.c](Core/Src/cmd.c))
+## Command Handler ([cmd.c](Core/Src/cmd.c))
 
 The command handler module process command lines following the active object framework. Clients may register commands to the command handler by calling `cmd_register()`. Upon reception of a command line from the console, the command handler will tokenize the command line. 
 
@@ -30,7 +30,7 @@ Otherwise, the command handler will verify that the `<module> <command> [args]` 
 
 See the [User Interface](#user-interface) section for more details on the commands available.
 
-### MAX31855K Thermocouple Digitizer ([MAX31855K.c](Core/Src/MAX31855K.c))
+## MAX31855K Thermocouple Digitizer ([MAX31855K.c](Core/Src/MAX31855K.c))
 
 The MAX31855K thermocouple digitizer module provides an API for reading the K-type thermocouple temperature from a [MAX31855K IC](https://datasheets.maximintegrated.com/en/ds/MAX31855.pdf). 
 
@@ -40,13 +40,13 @@ Read errors such as an open thermocouple connection or an "all-zero" reading are
 
 Users have the option to read the hot-junction (thermocouple) temperature and/or the cold-junction temperature by calling `MAX31855K_Get_HJ()` or `MAX31855K_Get_CJ()`, respectively.  
 
-### PID Controller ([pid.c](Core/Src/pid.c))
+## PID Controller ([pid.c](Core/Src/pid.c))
 
 The PID controller module is a robust C implementation of a digital PID controller adapted from [Philip Salmony](https://github.com/pms67/PID). The module is relatively straightforward and does not require much explanation. Computations are performed using floating-point values to utilize the STM32's FPU peripheral. Anti-windup measures and controller output saturation are included in the PID algorithm. 
 
-### Reflow Oven Controller ([reflow.c](Core/Src/reflow.c))
+## Reflow Oven Controller ([reflow.c](Core/Src/reflow.c))
 
-## State Machine
+### State Machine
 The reflow oven controller module is the heart of the program. Since the reflow soldering process consists of multiple stages, the reflow oven controller utilizes a state machine. The state diagram is shown below: 
 
 ![reflow state diagram](https://github.com/timbitss/reflow-oven-controller/blob/main/images/reflow_state_diagram.png "reflow state diagram")
@@ -66,9 +66,9 @@ static const ReflowAction Reflow_state_table[NUM_REFLOW_STATES][NUM_REFLOW_SIGS]
 ```
 Entries in the state-transition table correspond to callback function pointers that represent event actions. When an event occurs in a particular state, the appropriate callback function is invoked to process the event. Some events are ignored, as indicated by the `Reflow_ignore` function name. For further details on state machine implementation, check out Dr. Miro Samek's [lecture series on state machines](https://youtube.com/playlist?list=PLPW8O6W-1chxym7TgIPV9k5E8YJtSBToI).
 
-## Reflow Phase Data Structure
+### Reflow Phase Data Structure
 
-The Reflow_Phase structure, as shown below, was created to control the setpoint (SP) oven temperature. The objective of the pre-heat, ramp-up, and cooldown phases is to attain a specific temperature as **quickly** as possible. Therefore, they are defined as a REACHTEMP phase type with a corresponding 'reach temperature'. The objective of the soak and peak/dwell phases is to reach a certain temperature as **slowly** as possible. Therefore, they are defined as a REACHTIME phase type with a corresponding 'reach time' and 'reach temperature'.  
+The Reflow_Phase structure, as shown below, was created to control the setpoint (SP) oven temperature. The objective of the pre-heat, ramp-up, and cooldown phases is to attain a specific temperature as **quickly** as possible. Therefore, they are defined as a 'REACHTEMP' phase type with a corresponding 'reach temperature'. The objective of the soak and peak/dwell phases is to reach a certain temperature as **slowly** as possible. Therefore, they are defined as a 'REACHTIME' phase type with a corresponding 'reach time' and 'reach temperature'.  
 
 ```c
 /* Reflow profile phase characteristic. */
@@ -85,7 +85,7 @@ typedef struct
 } Reflow_Phase;
 ```
 
-## PID
+### PID
 The function `reflow_pid_iteration()` is executed every sampling period when the reflow process is active. The function accomplishes these tasks in order:
 
 1. Read the oven temperature.
