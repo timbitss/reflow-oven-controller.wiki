@@ -4,6 +4,8 @@ The project is arranged into two main directories: [core/Inc](https://github.com
   <img src="https://github.com/timbitss/reflow-oven-controller/blob/main/images/reflow_dependencies.png" alt="Module dependencies"/>
 </p>
 
+## Table of Contents 
+- [Table of Contents](#table-of-contents)
 - [Active Objects (active.c)](#active-objects-activec)
   - [OOP in C: Encapsulation & Inheritance](#oop-in-c-encapsulation--inheritance)
   - [Timer Events](#timer-events)
