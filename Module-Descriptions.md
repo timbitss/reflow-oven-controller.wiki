@@ -18,7 +18,7 @@ The project is arranged into two main directories: [core/Inc](https://github.com
   - [State Machine](#state-machine)
   - [Reflow Phase Data Structure](#reflow-phase-data-structure)
   - [PID Control](#pid-control)
-- [Logging (log.c))](#logging-logc)
+- [Logging (log.c)](#logging-logc)
 
 ## Active Objects ([active.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/active.c))
 
@@ -157,7 +157,7 @@ The function `reflow_pid_iteration()` is executed every sampling period when the
 5. Update the PWM duty cycle.
 6. Log information for the real-time plotter.
 
-## Logging ([log.c]((https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/active.c)))
+## Logging ([log.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/log.c))
 Logging information is an essential feature of embedded applications. This custom logging module was inspired by logging modules from the [ESP-IDF](https://github.com/espressif/esp-idf/tree/master/components/log) and by [Gene Schroeder](https://github.com/g-schro/mcu-class-1-code/blob/master/modules/log/log.c). The module contains the following features: 
 - Logging levels at both the module and global scope.
 - Millisecond-resolution time stamps.
