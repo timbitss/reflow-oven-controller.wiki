@@ -4,7 +4,19 @@ The project is arranged into two main directories: [core/Inc](https://github.com
   <img src="https://github.com/timbitss/reflow-oven-controller/blob/main/images/reflow_dependencies.png" alt="Module dependencies"/>
 </p>
 
-The main modules of the system are described in the following sections.
+- [Active Objects (active.c)](#active-objects-activec)
+  - [OOP in C: Encapsulation & Inheritance](#oop-in-c-encapsulation--inheritance)
+  - [Timer Events](#timer-events)
+- [UART (uart.c)](#uart-uartc)
+- [Console (console.c)](#console-consolec)
+- [Command-line Handler (cmd.c)](#command-line-handler-cmdc)
+- [MAX31855K Thermocouple Digitizer (MAX31855K.c)](#max31855k-thermocouple-digitizer-max31855kc)
+- [PID (pid.c)](#pid-pidc)
+- [Reflow Oven Controller (reflow.c)](#reflow-oven-controller-reflowc)
+  - [State Machine](#state-machine)
+  - [Reflow Phase Data Structure](#reflow-phase-data-structure)
+  - [PID Control](#pid-control)
+- [Logging (log.c)](#logging-logc)
 
 ## Active Objects ([active.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/active.c))
 
