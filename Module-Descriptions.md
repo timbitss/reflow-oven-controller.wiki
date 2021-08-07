@@ -4,9 +4,55 @@ The project is arranged into two main directories: [core/Inc](Core/Inc/) for hea
   <img src="https://github.com/timbitss/reflow-oven-controller/blob/main/images/reflow_dependencies.png" alt="Module dependencies"/>
 </p>
 
-The main modules of the system are described in the following sections. The objective of these descriptions is to help the reader understand the source code without diving too deep into implementation. 
+The main modules of the system are described in the following sections.
 
-## UART ([uart.c](Core/Src/uart.c))
+## Active Objects ([active.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/active.c))
+
+The program follows an [event-driven, active object framework](http://www.state-machine.com/doc/AN_Active_Objects_for_Embedded.pdf) developed by Herb Sutter and Dr. Miro Samek to minimize latency. In essence, each active object contains an event queue where events are posted to and an event thread to service received events in a run-to-completion (RTC) manner. When there are no events to process, the active object is considered to be inactive. The main benefits of using active objects over 'naked' threads<sup>1</sup> are the following: 
+- Data is fully-encapsulated, thereby avoiding the pitfalls of resource sharing such as deadlock, starvation, priority inversion, etc. 
+- Threads communicate with other threads through asynchronous messaging, allowing threads to run independently of each other.
+- Threads are designed around a common event loop pattern, reducing program complexity. 
+
+### OOP in C: Encapsulation & Inheritance
+The active object module attempts to incorporate OOP principles of encapsulation and inheritance in C. Encapsulation may be observed by using C structures to define classes, **as long as** an object's members are **not** accessed by other objects. Inheritance is slightly more complex. Take a look at the Event base class in [active.h](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Inc/active.h), used for posting events to active objects, shown below:
+
+``` c
+typedef struct
+{
+    Signal sig; // Event signal.
+} Event;
+``` 
+The Event class consists of a single member: the name of the signal. For some active objects, this information is enough to process the event. A command-line handler, however, would require the command-line string along with a command-line event for processing. Indeed, a command-line event class was derived from the base Event class for the [command-line module](#command-line-handler-cmdc):
+
+```c
+typedef struct
+{
+    Event base; // Inherit base event class.
+
+    /* Private attributes */
+    char *cmd_line; // Pointer to command string.
+} Cmd_Event;
+```
+
+Class up and down casting is possible in C. For instance, the command-line event handler named `Cmd_Event_handler` can be passed to an `EventHandler` function pointer, as shown below, with zero problems. This holds true **as long as** the base class is the **first** attribute of a derived class. 
+
+```c
+/* Inside active.h */
+typedef void (*EventHandler)(Active *const ao, Event const *const evt);
+
+/* Inside cmd.c */
+static void Cmd_Event_Handler(Cmd_Active *const ao, Cmd_Event const *const evt)
+{
+    /* Handle events sent to command-line active objects. */
+}
+``` 
+
+### Timer Events
+Timer events, one-shot or periodic, may also be generated from this module. Timer events are implemented using a 1 s software timer. A timer event is automatically posted to the active object registered to it once the down-counting timer reaches 0. 
+
+<sup>1</sup> See the article [*Prefer Using Active Objects Instead of Naked Threads*](https://www.state-machine.com/doc/Sutter2010a.pdf) by Herb Sutter for more information about active objects.
+
+## UART ([uart.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/uart.c))
 
 The UART module configures the UART peripheral for character transmission and reception using interrupts. Specifically, interrupts are enabled for `RXNE` (receive buffer not empty) and `TXE` (transmit buffer empty) flags. 
 
@@ -14,23 +60,23 @@ When the `RXNE` flag is set, the UART ISR copies the received character into a m
 
 When the `TXE` flag is set, the UART ISR copies a character from the **software** transmit buffer, if non-empty, into the **hardware** transmit buffer. A character may be placed into the **software** transmit buffer by calling `uart_putc()`.
 
-## Console ([console.c](Core/Src/console.c))
+## Console ([console.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/console.c))
 
 The console module processes received characters from the UART peripheral following the active object framework. Upon character reception, the console will copy a character from the message queue into a command line buffer. When the user presses the Enter key, the console sends a "command received" event signal along with the command line buffer to the command handler for further processing. The console module also handles character deletion, toggling logging on/off, and character echoing. 
 
-## Command Handler ([cmd.c](Core/Src/cmd.c))
+## Command-line Handler ([cmd.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/cmd.c))
 
-The command handler module process command lines following the active object framework. Clients may register commands to the command handler by calling `cmd_register()`. Upon reception of a command line from the console, the command handler will tokenize the command line. 
+The command-line handler module process command lines following the active object framework. Clients may register commands to the command-line handler by calling `cmd_register()`. Upon reception of a command line from the console, the command handler will tokenize the command line. 
 
 If the `help` or `?` command was entered, the command handler will print out the help string of each registered command. Likewise, a `<module> <command> help` or `<module> <command> ?` command will display the help string of that particular command. 
 
 If a `<module> pm` command was entered, the command handler will print out the current performance measurements of that particular module. Likewise, a `<module> pm clear` command will clear the performance measurements of that particular module.
 
-Otherwise, the command handler will verify that the `<module> <command> [args]` command has been registered and invoke the appropriate callback function, passing along the variable number of arguments.
+Otherwise, the command-line handler will verify that the `<module> <command> [args]` command has been registered and invoke the appropriate callback function, passing along the variable number of arguments.
 
 See the [User Interface](#user-interface) section for more details on the commands available.
 
-## MAX31855K Thermocouple Digitizer ([MAX31855K.c](Core/Src/MAX31855K.c))
+## MAX31855K Thermocouple Digitizer ([MAX31855K.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/MAX31855K.c))
 
 The MAX31855K thermocouple digitizer module provides an API for reading the K-type thermocouple temperature from a [MAX31855K IC](https://datasheets.maximintegrated.com/en/ds/MAX31855.pdf). 
 
@@ -40,11 +86,11 @@ Read errors such as an open thermocouple connection or an "all-zero" reading are
 
 Users have the option to read the hot-junction (thermocouple) temperature and/or the cold-junction temperature by calling `MAX31855K_Get_HJ()` or `MAX31855K_Get_CJ()`, respectively.  
 
-## PID Controller ([pid.c](Core/Src/pid.c))
+## PID ([pid.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/pid.c))
 
-The PID controller module is a robust C implementation of a digital PID controller adapted from [Philip Salmony](https://github.com/pms67/PID). The module is relatively straightforward and does not require much explanation. Computations are performed using floating-point values to utilize the STM32's FPU peripheral. Anti-windup measures and controller output saturation are included in the PID algorithm. 
+The PID module is a robust C implementation of a digital PID controller adapted from [Philip Salmony](https://github.com/pms67/PID). The module is relatively straightforward and does not require much explanation. Computations are performed using floating-point values to utilize the STM32's FPU peripheral. Anti-windup measures and controller output saturation are included in the PID algorithm. 
 
-## Reflow Oven Controller ([reflow.c](Core/Src/reflow.c))
+## Reflow Oven Controller ([reflow.c](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Src/reflow.c))
 
 ### State Machine
 The reflow oven controller module is the heart of the program. Since the reflow soldering process consists of multiple stages, the reflow oven controller utilizes a state machine. The state diagram is shown below: 
@@ -68,7 +114,9 @@ Entries in the state-transition table correspond to callback function pointers t
 
 ### Reflow Phase Data Structure
 
-The Reflow_Phase structure, as shown below, was created to control the setpoint (SP) oven temperature. The objective of the pre-heat, ramp-up, and cooldown phases is to attain a specific temperature as **quickly** as possible. Therefore, they are defined as a 'REACHTEMP' phase type with a corresponding 'reach temperature'. The objective of the soak and peak/dwell phases is to reach a certain temperature as **slowly** as possible. Therefore, they are defined as a 'REACHTIME' phase type with a corresponding 'reach time' and 'reach temperature'.  
+The Reflow_Phase structure, as shown below, was created to control the setpoint (SP) oven temperature. Since the objective of the pre-heat, ramp-up, and cooldown phases is to attain a specific temperature as **quickly** as possible, they are defined as a `REACHTEMP` phase type with a corresponding 'reach temperature'. Since the objective of the soak and peak/dwell phases is to reach a certain temperature as **slowly** as possible, they are defined as a `REACHTIME` phase type with a corresponding 'reach time' and 'reach temperature'.  
+
+A transition action is taken from a `REACHTEMP` phase once its 'reach temperature' has reached. Likewise, a transition action is taken from a `REACHTIME` phases once its 'reach time' has reached.
 
 ```c
 /* Reflow profile phase characteristic. */
@@ -85,13 +133,40 @@ typedef struct
 } Reflow_Phase;
 ```
 
-### PID
-The function `reflow_pid_iteration()` is executed every sampling period when the reflow process is active. The function accomplishes these tasks in order:
+### PID Control
+The function `reflow_pid_iteration()` is executed every sampling period when the reflow process is active. The function accomplishes these tasks:
 
 1. Read the oven temperature.
 2. Check the current phase of the reflow process. 
-3. 
+3. If the current phase is of type `REACHTEMP`, check if the oven temperature has reached the phase's reach temperature. If so, signal the state machine to move to the next state. Otherwise, the phase is of type `REACHTIME`. Therefore, increment the setpoint by a stepsize calculated from the phase's reach temperature and reach time.
+4. Calculate the next PID control signal using `PID_Calculate()` from the [PID module](#pid-pidc).
+5. Update the PWM duty cycle.
+6. Log information for the real-time plotter.
 
+## Logging (log.c)
+Logging information is an essential feature of embedded applications. This custom logging module was inspired by logging modules from the [ESP-IDF](https://github.com/espressif/esp-idf/tree/master/components/log) and by [Gene Schroeder](https://github.com/g-schro/mcu-class-1-code/blob/master/modules/log/log.c). The module contains the following features: 
+- Logging levels at both the module and global scope.
+- Millisecond-resolution time stamps.
+- `printf`-style formatting.
+- A [lightweight printf module](https://github.com/mpaland/printf) provided by Marco Paland.
+- Configurable logging level text colours.
+- A general-purpose assertion macro. 
+- Toggling logging on and off.
 
+Modules that use the logging module must define a unique tag string with static lifetime. E.g.
 
+`static const char *TAG = "REFLOW"`
 
+To send a log message, use one of the run-time macros: `LOGE()`, `LOGW()`, `LOGI()`,
+`LOGD()`, or `LOGV()`. E.g.
+
+`LOGI(TAG, "Reflow temperature %.2f deg C", oven_temp)` 
+
+The logging levels, enumerated as `log_level_t`, are described below: 
+- `LOG_ERROR`: Critical errors, software module can not recover on its own.
+- `LOG_WARNING`: Error conditions from which recovery measures have been taken.
+- `LOG_INFO`: Information messages which describe normal flow of events.
+- `LOG_DEBUG`: Extra information which is not necessary for normal use (values, pointers, sizes, etc).
+- `LOG_VERBOSE`: Bigger chunks of debugging information, or frequent messages which can potentially flood the output.
+
+To adjust the toggle logging button, edit the `LOG_TOGGLE_CHAR` macro in the [log.h](https://github.com/timbitss/reflow-oven-controller/blob/main/Core/Inc/log.h) file. 
